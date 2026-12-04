@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#05080d">
+<title>NEURO·ATLAS 3D — Физиология анализаторов</title>
+<meta name="description" content="Интерактивный 3D-атлас физиологии сенсорных анализаторов: процедурная WebGL-графика, гистология, трансдукция, стресс-тесты и клинические сценарии.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="viewport">
+  <canvas id="scene" aria-label="Интерактивная 3D-модель анализатора"></canvas>
+  <div class="grid-overlay"></div>
+  <div class="vignette"></div>
+</div>
+<div id="sceneLabel"><b id="sceneLabelMain">Кожа</b><span class="sep"></span><span id="sceneLabelSub">Анатомия</span><span class="sep"></span><span class="state" id="sceneLabelState">live</span></div>
+<header id="topbar" class="glass">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M24 3.5 42.4 14v20L24 44.5 5.6 34V14L24 3.5Z" stroke="#39e6d0" stroke-opacity=".55" stroke-width="1"/>
+        <path d="M24 10.5 36.8 17.8v14.4L24 39.5 11.2 32.2V17.8L24 10.5Z" stroke="#8b7bff" stroke-opacity=".45" stroke-width=".8"/>
+        <circle cx="24" cy="24" r="6.4" stroke="#39e6d0" stroke-width="1.2"/>
+        <circle cx="24" cy="24" r="2.2" fill="#39e6d0"/>
+        <path d="M24 1v6M24 41v6M1 24h6M41 24h6" stroke="#39e6d0" stroke-opacity=".7" stroke-width=".9"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>NEURO<span>·</span>ATLAS <span>3D</span></h1>
+      <p>Sensorium · Physiology Engine</p>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Разделы атласа">
+    <button class="tab-btn active" data-tab="anatomy" role="tab" aria-selected="true"><b>01</b><svg class="tab-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 7.6 12 12.2l9-4.6L12 3Z"/><path d="M3 12.2 12 16.8l9-4.6"/><path d="M3 16.8 12 21.4l9-4.6"/></svg><span class="tab-label"><strong>Анатомия и гистология</strong><small>Layers · Histology</small></span></button>
+    <button class="tab-btn" data-tab="physiology" role="tab" aria-selected="false"><b>02</b><svg class="tab-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12h4l2-5.5 3.5 11 3-7.5 1.8 2h4.7"/></svg><span class="tab-label"><strong>Физиология и трансдукция</strong><small>Signal · Pathway</small></span></button>
+    <button class="tab-btn" data-tab="stress" role="tab" aria-selected="false"><b>03</b><svg class="tab-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 2.5 5.5 13.5h5.4l-.4 8 8-11.5h-5.4l.4-7.5Z"/></svg><span class="tab-label"><strong>Стресс-тесты</strong><small>Challenge · Response</small></span></button>
+    <button class="tab-btn" data-tab="pathology" role="tab" aria-selected="false"><b>04</b><svg class="tab-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5V3Z"/></svg><span class="tab-label"><strong>Патологии · 3D-клиника</strong><small>Clinic · Markers</small></span></button>
+    <button class="tab-btn" data-tab="toxicology" role="tab" aria-selected="false"><b>05</b><svg class="tab-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6.4L4.9 18a2 2 0 0 0 1.7 3h10.8a2 2 0 0 0 1.7-3L14 9.4V3"/><path d="M7.2 15h9.6"/></svg><span class="tab-label"><strong>Опиоиды и ПАВ</strong><small>2D+3D · Профилактика</small></span></button>
+  </nav>
+  <div class="top-status">
+    <div class="chip" title="Частота кадров в реальном времени"><span class="dot"></span><b id="fpsTop">60</b> FPS</div>
+    <div class="chip gpu" id="gpuChip" title="Графическое устройство">GPU <b id="gpuLabel">—</b></div>
+    <button class="icon-btn" id="btnLabels" title="Показать/скрыть 3D-подписи (L)" aria-label="3D-подписи">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+    </button>
+    <button class="icon-btn" id="btnPresenter" title="Режим доклада / Проектор (P)" aria-label="Режим доклада"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg></button>
+    <button class="icon-btn" id="btnReset" title="Сброс вида и прозрачности (R)" aria-label="Сброс вида">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
+    </button>
+  </div>
+</header>
+<div class="presenter-bar glass" id="presenterBar" aria-label="Этапы доклада">
+  <button type="button" class="presenter-step active" data-ptab="anatomy">1. Строение</button>
+  <button type="button" class="presenter-step" data-ptab="physiology">2. Как работает</button>
+  <button type="button" class="presenter-step" data-ptab="stress">3. Стресс-реакция</button>
+  <button type="button" class="presenter-step" data-ptab="pathology">4. Клинический случай</button>
+</div>
+<aside id="inspector" class="glass" aria-hidden="true" aria-label="Инспектор структуры">
+  <div class="insp-bar">
+    <div class="insp-topline"><span class="insp-kind" id="inspKind">Структура</span><button class="insp-close" id="inspClose" aria-label="Закрыть инспектор">×</button></div>
+    <h2 class="insp-title" id="inspTitle">—</h2>
+    <div class="insp-latin" id="inspLatin">—</div>
+    <div class="insp-tags" id="inspTags"></div>
+    <div class="insp-depth" id="inspDepth"><button type="button" data-depth="short">Кратко (слайд)</button><button type="button" data-depth="full" class="active">Подробно</button></div>
+    <div class="insp-caption" id="inspCaption" hidden></div>
+  </div>
+  <div class="insp-scroll">
+    <section class="insp-section"><h3 id="inspH1"><span class="n">01</span>Морфология и гистология</h3><p id="inspMorph">—</p></section>
+    <section class="insp-section"><h3 id="inspH2"><span class="n">02</span>Физиологическая функция в норме</h3><p id="inspPhys">—</p></section>
+    <section class="insp-section path"><h3 id="inspH3"><span class="n">03</span>Роль при патологии и клиника</h3><p id="inspPath">—</p></section>
+  </div>
+  <div class="insp-foot"><span id="inspFoot">SCAN · IDLE</span><div class="insp-actions"><button class="mini-btn" id="inspDisassemble" hidden>Разобрать на части</button><button class="mini-btn" id="inspFocus">Фокус</button><button class="mini-btn" id="inspHide">Скрыть</button></div></div>
+</aside>
+<aside id="dock" class="glass" aria-label="Панель управления сценой">
+  <div class="dock-head">
+    <div class="dock-head-row">
+      <div><span class="kicker" id="dockKicker">LAYER CONTROL</span><h2 id="dockTitle">Послойный разбор</h2><p id="dockSub">Выберите слой или рецептор для фокусировки</p></div>
+      <div class="dock-head-actions"><span class="dock-badge" id="dockBadge">SKIN</span><button class="dock-toggle" id="dockToggle" type="button" aria-label="Свернуть панель управления" aria-expanded="true">⌄</button></div>
+    </div>
+  </div>
+  <div class="dock-body">
+    <section class="dock-panel active" data-panel="anatomy">
+      <div class="seg" id="analyzerSeg" aria-label="Выбор анализатора">
+        <button data-analyzer="skin" class="active">Кожный</button><button data-analyzer="olfactory">Обонятельный</button><button data-analyzer="gustatory">Вкусовой</button><button data-analyzer="respiratory">Дыхательный</button>
+      </div>
+      <div class="panel-title"><h3>Слои и структуры</h3><span id="layerCount">00 объектов</span></div>
+      <p class="panel-note">Клик по слою в сцене или списке запускает фокус, подсветку и растворение окружающих тканей.</p>
+      <div class="layer-list" id="layerList"></div>
+      <div class="control-block">
+        <div class="control-row"><label for="explode">Взрыв-схема слоёв</label><output id="explodeVal">0%</output></div>
+        <input type="range" id="explode" min="0" max="100" value="0" step="1" aria-label="Разнести слои">
+        <div class="btn-row" style="margin-top:9px"><button class="btn small ghost" id="btnShowAll">Показать всё</button><button class="btn small ghost" id="btnRandom">Случайный фокус</button></div>
+        <div class="btn-row" style="margin-top:6px"><button class="btn small ghost" id="btnNeural" type="button" aria-pressed="false">Нервный блок · DRG / VPL / кора</button></div>
+      </div>
+    </section>
+    <section class="dock-panel" data-panel="physiology">
+      <div class="panel-title"><h3>Этапы трансдукции</h3><span id="physCounter">01 / 07</span></div>
+      <p class="panel-note">Пошаговая анимация: каналы, ионы, медиаторы, проводящие пути и кортикальная обработка.</p>
+      <div class="seg" id="physMechanisms" style="display:none"><button data-mech="touch" class="active">Касание</button><button data-mech="thermo">Температура</button><button data-mech="noci">Боль</button></div>
+      <div class="phys-mech-note" id="physMechNote" style="display:none">Piezo1/2 → Na+ → Aβ → VPL → S1</div>
+      <div class="step-list" id="physSteps"></div>
+      <div class="progress"><i id="physProgress"></i></div>
+      <div class="counter"><span id="physStageName">ГОТОВНОСТЬ</span><b id="physTime">0.0 s</b></div>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn small" id="physPrev" aria-label="Предыдущий этап">‹</button>
+        <button class="btn primary" id="physPlay" style="flex:1">▶ Запустить</button>
+        <button class="btn small" id="physNext" aria-label="Следующий этап">›</button>
+      </div>
+      <div class="clinical-notes" id="physClinical"></div>
+    </section>
+    <section class="dock-panel" data-panel="stress">
+      <div class="seg" id="stressModeSeg"><button data-mode="auto" class="active">Авто-симуляция 30 сек</button><button data-mode="manual">Ручной конструктор</button></div>
+      <div id="stressAutoPanel">
+        <div class="panel-title"><h3>Экстремальные ситуации</h3><span class="timer" id="stressCountdown">30.0 s</span></div>
+        <p class="panel-note" id="stressNote">Пять кинематографичных сценариев по 30 секунд. Каждый сценарий имеет собственную шкалу времени, фазы и субтитры в инспекторе.</p>
+        <div id="stressScenarios"></div>
+        <div class="progress"><i id="stressProgress"></i></div>
+        <div class="phase-timeline" id="stressTimeline" aria-label="Фазы сценария"></div>
+        <div class="btn-row" style="margin-top:11px"><button class="btn primary" id="stressAutoBtn">▶ Запустить авто-симуляцию</button><button class="btn ghost" id="stressPauseBtn" disabled>⏸ Пауза</button><button class="btn danger" id="stressStopBtn" disabled>Стоп</button></div>
+        <div class="readout" style="margin-top:12px"><div class="readout-cell"><span>Активация</span><b id="stressActivation">0%</b></div><div class="readout-cell warn"><span>Нагрузка</span><b id="stressLoad">норма</b></div></div>
+        <div style="margin-top:8px;padding:7px 9px;border:1px solid var(--stroke);border-radius:9px;background:rgba(0,0,0,.24)">
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:4px"><span>Частота импульсов (ПД/сек)</span><b id="stressHzVal" style="color:var(--accent)">0 ПД/с</b></div>
+          <canvas id="stressGraph" width="300" height="54" style="display:block;width:100%;height:54px;border-radius:5px;background:rgba(3,8,14,.8)"></canvas>
+        </div>
+      </div>
+      <div id="stressManualPanel" style="display:none">
+        <p class="panel-note">Независимые входы: давление, две частоты вибрации, температура кожи, повреждение и химическая ноцицепция. Ответ пересчитывается пошагово; при блокаде проведения импульс останавливается в стволе нерва.</p>
+        <div id="olfManualPanel" style="display:none">
+          <div class="manual-legend"><span>Дыхание</span><span>аэродинамика</span></div>
+          <div class="manual-grid three"><button class="btn small active" id="oAirCalm" type="button" aria-pressed="true">Тихое</button><button class="btn small" id="oAirSniff" type="button" aria-pressed="false">Принюх.</button><button class="btn small" id="oAirRetro" type="button" aria-pressed="false">Ретро</button></div>
+          <div class="manual-legend"><span>Слизь</span><span>OBP · вязкость</span></div>
+          <div class="manual-grid"><button class="btn small active" id="oMucusNormal" type="button" aria-pressed="true">Норма</button><button class="btn small danger" id="oMucusDry" type="button" aria-pressed="false">Сухая</button></div>
+          <div class="control-row" style="margin-top:9px"><label for="oConc">Концентрация одоранта</label><output id="oConcVal">оптимальная</output></div>
+          <input type="range" id="oConc" min="0" max="100" value="50" aria-label="Концентрация одоранта">
+          <div class="manual-legend"><span>Трансдукция</span><span>G_olf → cAMP</span></div>
+          <div class="manual-grid"><button class="btn small active" id="oGolfNormal" type="button" aria-pressed="true">Golf норма</button><button class="btn small danger" id="oGolfBlock" type="button" aria-pressed="false">Блок Golf/cAMP</button></div>
+          <div class="manual-legend"><span>Проведение</span><span>fila olfactoria</span></div>
+          <div class="manual-grid"><button class="btn small active" id="oFilaNormal" type="button" aria-pressed="true">Нити целы</button><button class="btn small danger" id="oFilaBreak" type="button" aria-pressed="false">Разрыв fila</button></div>
+          <div class="btn-row" style="margin-top:10px"><button class="btn primary" id="olfApply">Провести сигнал</button><button class="btn ghost" id="olfClear">Сбросить</button></div>
+          <div class="readout"><div class="readout-cell"><span>Корковый ответ</span><b id="olfResponse">0%</b></div><div class="readout-cell warn"><span>Блок</span><b id="olfThreshold">норма</b></div></div>
+          <div class="meter"><i id="olfMeter"></i></div>
+        </div>
+        <div id="gusManualPanel" style="display:none">
+          <div class="manual-legend"><span>Слюна</span><span>растворение · M3</span></div>
+          <div class="manual-grid"><button class="btn small active" id="gusSalivaOn" type="button" aria-pressed="true">Есть</button><button class="btn small danger" id="gusSalivaOff" type="button" aria-pressed="false">Нет (атропин)</button></div>
+          <div class="manual-legend"><span>Железы Эбнера</span><span>промывание желобков</span></div>
+          <div class="manual-grid"><button class="btn small active" id="gusEbnerOn" type="button" aria-pressed="true">Работают</button><button class="btn small danger" id="gusEbnerOff" type="button" aria-pressed="false">Выключены</button></div>
+          <div class="manual-legend"><span>Молекула</span><span>ENaC · OTOP1 · T1R/T2R</span></div>
+          <div class="manual-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button class="btn small active" id="gusMolNa" type="button" aria-pressed="true">Na⁺</button><button class="btn small" id="gusMolH" type="button" aria-pressed="false">H⁺</button><button class="btn small" id="gusMolSucrose" type="button" aria-pressed="false">Сахароза</button><button class="btn small" id="gusMolGlutamate" type="button" aria-pressed="false">Глутамат</button><button class="btn small" id="gusMolAlkaloid" type="button" aria-pressed="false">Алкалоид</button></div>
+          <div class="manual-legend"><span>Афферентные ветви</span><span>VII · IX · X</span></div>
+          <div class="manual-grid three"><button class="btn small active" id="gusNerveVII" type="button" aria-pressed="true">VII</button><button class="btn small active" id="gusNerveIX" type="button" aria-pressed="true">IX</button><button class="btn small active" id="gusNerveX" type="button" aria-pressed="true">X</button></div>
+          <div class="manual-legend"><span>Клетки IV</span><span>митоз · 7–10 дней</span></div>
+          <div class="manual-grid"><button class="btn small active" id="gusBasalNormal" type="button" aria-pressed="true">Делятся</button><button class="btn small danger" id="gusBasalBlock" type="button" aria-pressed="false">Цитостатик</button></div>
+          <div class="control-row" style="margin-top:9px"><label for="gusTemp">Температура пищи</label><output id="gusTempVal">37 °C</output></div>
+          <input type="range" id="gusTemp" min="20" max="85" value="37" aria-label="Температура пищи">
+          <div class="btn-row" style="margin-top:10px"><button class="btn primary" id="gusApply">Провести сигнал</button><button class="btn ghost" id="gusClear">Сбросить</button></div>
+          <div class="readout"><div class="readout-cell"><span>Корковый ответ</span><b id="gusResponse">0%</b></div><div class="readout-cell warn"><span>Порог / блок</span><b id="gusThreshold">норма</b></div></div>
+          <div class="meter"><i id="gusMeter"></i></div>
+        </div>
+        <div class="control-block">
+          <div class="control-row"><label for="mPressure">Давление</label><output id="mPressureVal">0%</output></div><input type="range" id="mPressure" min="0" max="100" value="0">
+          <div class="control-row" style="margin-top:8px"><label for="mTemp">Температура кожи</label><output id="mTempVal">32 °C</output></div><input type="range" id="mTemp" min="0" max="60" value="32">
+          <div class="control-row" style="margin-top:8px"><label for="mDamage">Повреждение / альгогены</label><output id="mDamageVal">0%</output></div><input type="range" id="mDamage" min="0" max="100" value="0">
+          <div class="manual-legend"><span>Вибрация</span><span>механорецепторы</span></div>
+          <div class="manual-grid"><button class="btn small" id="mVib50" type="button" aria-pressed="false">50 Гц · Мейсснер</button><button class="btn small" id="mVib300" type="button" aria-pressed="false">300 Гц · Пачини</button></div>
+          <div class="manual-legend"><span>Проведение</span><span>Na+/K+-АТФаза</span></div>
+          <div class="manual-grid"><button class="btn small active" id="mCondNormal" type="button" aria-pressed="true">Норма</button><button class="btn small danger" id="mCondBlock" type="button" aria-pressed="false">Блок</button></div>
+          <div class="switch-row"><label for="mEndorphins">Антиноцицепция · эндорфины</label><button class="switch" id="mEndorphins" type="button" role="switch" aria-checked="false"></button></div>
+        </div>
+        <div class="btn-row" style="margin-top:10px"><button class="btn primary" id="manualApply">Применить раздражитель</button><button class="btn ghost" id="manualClear">Сбросить</button></div>
+        <div class="readout"><div class="readout-cell"><span>Интегральный ответ</span><b id="manualResponse">0%</b></div><div class="readout-cell warn"><span>Проведение</span><b id="manualThreshold">норма</b></div></div>
+        <div class="meter"><i id="manualMeter"></i></div>
+      </div>
+    </section>
+    <section class="dock-panel" data-panel="pathology">
+      <div class="panel-title"><h3>Клинические сценарии</h3><span id="pathBadge">3 патологии</span></div>
+      <p class="panel-note">30-секундная кинематографичная анимация с пошаговыми 3D-маркерами. Клик по маркеру открывает клинический разбор.</p>
+      <div id="pathList"></div>
+      <div class="progress"><i id="pathProgress"></i></div>
+      <div class="phase-timeline danger" id="pathTimeline" aria-label="Этапы патологии"></div>
+      <div class="counter"><span id="pathState">КИНЕМАТОГРАФ · IDLE</span><b id="pathTimer">0.0 / 30.0 s</b></div>
+      <div class="btn-row" style="margin-top:10px"><button class="btn primary" id="pathPlay">▶ 30-сек фильм</button><button class="btn danger" id="pathStop" disabled>Стоп</button><button class="btn ghost" id="path2D" title="Отдельный 2D-разбор патологии">⤢ 2D</button></div>
+      <div class="subset"><h4>Пошаговые маркеры</h4><span class="timer" id="markerCounter">0/5</span></div>
+      <div class="marker-list" id="pathSteps"></div>
+    </section>
+    <section class="dock-panel" data-panel="toxicology">
+      <div class="tox-disclaimer">
+        <strong>⚠ Научно-профилактический дисклеймер</strong>
+        Материалы предназначены строго для обучения физиологии и профилактики. Употребление опиоидов и ПАВ разрушает органы, вызывает тяжёлую зависимость и смертельно опасно.
+      </div>
+      <div class="panel-title"><h3>Вещества (опиоиды и ПАВ)</h3><span id="toxBadge">5 сценариев</span></div>
+      <div id="toxList"></div>
+      <div class="progress"><i id="toxProgress"></i></div>
+      <div class="counter"><span id="toxState">НОРМА → ПОРАЖЕНИЕ · IDLE</span><b id="toxTimer">0.0 / 25.0 s</b></div>
+      <div class="btn-row" style="margin-top:10px"><button class="btn primary" id="toxPlay">▶ 25-сек анимация</button><button class="btn danger" id="toxStop" disabled>Стоп</button></div>
+      <div class="subset"><h4>Последовательность признаков</h4><span class="timer" id="toxStepCounter">0/0</span></div>
+      <div class="marker-list" id="toxSteps"></div>
+    </section>
+  </div>
+</aside>
+<footer id="bottombar" class="glass">
+  <div class="analyzer-seg" id="analyzerTabs" aria-label="Выбор анализатора">
+    <button class="analyzer-btn active" data-analyzer="skin" style="--a-color:#ffb59e"><span class="a-dot"></span><svg class="a-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.4c4.4-3.4 11.6-3.4 16 0"/><path d="M6 11.6c3.4-2.4 8.6-2.4 12 0"/><path d="M8.5 15.8c2.2-1.3 4.8-1.3 7 0"/><circle cx="12" cy="19.4" r="1.1"/></svg><span class="a-copy"><b>Кожный</b><small>Skin</small></span></button>
+    <button class="analyzer-btn" data-analyzer="olfactory" style="--a-color:#8fe9ff"><span class="a-dot"></span><svg class="a-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3.4"/><path d="M9 7.4 12.4 9M9 12h3.4M9 16.6 12.4 15"/><circle cx="17.4" cy="12" r="3.6"/></svg><span class="a-copy"><b>Обонятельный</b><small>Olfactory</small></span></button>
+    <button class="analyzer-btn" data-analyzer="gustatory" style="--a-color:#ffd28f"><span class="a-dot"></span><svg class="a-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.8 8.2c2.9 0 4.7 1.8 8.2 1.8s5.3-1.8 8.2-1.8"/><path d="M3.8 8.2c0 6.7 3.7 11.2 8.2 11.2s8.2-4.5 8.2-11.2"/><circle cx="12" cy="12.8" r="1.9"/></svg><span class="a-copy"><b>Вкусовой</b><small>Gustatory</small></span></button>
+    <button class="analyzer-btn" data-analyzer="respiratory" style="--a-color:#8fe9ff"><span class="a-dot"></span><svg class="a-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v5.4"/><path d="M12 6.4C9.4 6.4 7.6 9.6 7.6 13c0 2.6 1.4 4.4 3.2 4.4 1.4 0 2-1.2 2-3.2V7.6"/><path d="M12 6.4c2.6 0 4.4 3.2 4.4 6.6 0 2.6-1.4 4.4-3.2 4.4-1.4 0-2-1.2-2-3.2V7.6"/></svg><span class="a-copy"><b>Дыхательный</b><small>Respiratory</small></span></button>
+  </div>
+  <div class="hint"><span><kbd>ЛКМ</kbd> вращение</span><span><kbd>Клик</kbd> фокус</span><span><kbd>Колесо</kbd> зум</span><span><kbd>R</kbd> сброс</span></div>
+  <div class="perf"><div class="chip"><span class="dot"></span><b id="fpsBottom">60</b> FPS</div><div class="chip gpu">TRI <b id="triCount">0</b></div><div class="chip gpu">DRAW <b id="drawCount">0</b></div></div>
+</footer>
+
+<section id="toxWindow" class="glass" aria-label="2D и 3D токсикологический разбор">
+  <div class="tw-head">
+    <div class="tw-title"><b id="twSubstance">Вещество</b><span id="twOrgan">2D-схема + 3D-сцена</span></div>
+    <div class="pw-meta">
+      <span class="pw-badge" id="twBadge">ЭТАП 1</span>
+      <span id="twTimer">0.0 / 25.0 с</span>
+      <button type="button" class="btn small ghost" id="tw2D" title="Отдельная 2D-анатомия с 25-секундной анимацией">⤢ 2D</button>
+      <button type="button" class="btn small primary" id="twPlay">▶ 25 с</button>
+      <button type="button" class="btn small ghost" id="twReset">↺</button>
+    </div>
+  </div>
+  <div class="pw-bar-row"><div class="pw-track"><i id="twProgress"></i></div></div>
+  <div class="tw-body">
+    <div class="tw-svg-box" id="twSvgBox"><span class="tw-svg-cap" id="twSvgCap">2D-схема органа</span></div>
+    <div class="tw-info">
+      <div class="tw-stage-title" id="twStageTitle">—</div>
+      <div class="tw-stage-text" id="twStageText">—</div>
+      <div class="tw-warn">⚠ Образовательная модель: показано токсическое разрушение тканей (вред ПАВ необратим).</div>
+    </div>
+  </div>
+</section>
+<section id="organ2D" class="glass" aria-label="Отдельная 2D-анатомия органа с видеоанимацией">
+  <div class="o2d-head">
+    <div class="o2d-title"><b id="o2dKicker">2D-АНАТОМИЯ · 25 С</b><span id="o2dName">—</span></div>
+    <div class="pw-meta"><span class="pw-badge" id="o2dBadge">ЭТАП 1</span><span id="o2dTimer">0.0 / 25.0 с</span><button type="button" class="btn small primary" id="o2dPlay">▶</button><button type="button" class="btn small ghost" id="o2dReset">↺</button><button type="button" class="btn small ghost" id="o2dClose">✕</button></div>
+  </div>
+  <div class="pw-bar-row"><div class="pw-track"><i id="o2dProgress"></i></div></div>
+  <div class="o2d-body" id="o2dBody"></div>
+  <div class="o2d-cap"><b id="o2dStageTitle">—</b><span id="o2dStageText">—</span></div>
+  <div class="o2d-legend"><span><i style="background:#8fe9ff"></i>слизь / обонятельная щель</span><span><i style="background:#e8a3a0"></i>слизистая</span><span><i style="background:#ff4f68"></i>поражение</span><span><i style="background:#ffe08a"></i>луковица</span></div>
+</section>
+<div id="hoverTip" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"><span class="t-dot"></span><span id="toastText">Готово</span></div>
+<div id="boot" aria-live="polite">
+  <div class="boot-inner">
+    <div class="boot-rings"><div class="r"></div><div class="r"></div><div class="r"></div><div class="boot-core"></div></div>
+    <h2>Neuro Atlas 3D</h2>
+    <p>Procedural physiology engine · WebGL2</p>
+    <div class="boot-track"><i id="bootBar"></i></div>
+    <div class="boot-meta"><span id="bootStatus">Инициализация ядра</span><b id="bootPercent">0%</b></div>
+    <div id="bootError"></div>
+  </div>
+</div>
+<noscript><div style="position:fixed;inset:0;display:grid;place-items:center;background:#05080d;color:#e8f4f4;z-index:200;font-family:sans-serif;padding:30px;text-align:center">Для работы 3D-атласа включите JavaScript.</div></noscript>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}
+</script>
+<script type="module" src="script.js"></script>
+</body>
+</html>
